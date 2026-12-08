@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: inbox
+  namespace: inbox
+spec:
+  selector:
+    app.kubernetes.io/name: inbox
+  ports:
+    # Sem `name:` de propósito — o Ingress refere a porta por NÚMERO.
+    # Ver a nota no 04-ingress.yaml do fitness: referir um nome inexistente
+    # faz o NGINX devolver 503 com upstream vazio e sem erro visível.
+    - port: 80
+      targetPort: 3000

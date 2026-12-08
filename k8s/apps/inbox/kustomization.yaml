@@ -1,0 +1,28 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: inbox
+
+# O Secret `inbox-secrets` NÃO está aqui de propósito — tem segredos a sério.
+# Cria-se à mão, uma vez:
+#
+#   kubectl -n inbox create secret generic inbox-secrets \
+#     --from-literal=nextauth-secret="$(openssl rand -base64 32)"
+#
+# Se um dia usares a rota /api/ai, acrescenta --from-literal=anthropic-api-key=...
+resources:
+  - 00-namespace.yaml
+  - 01-pvc.yaml
+  - 02-deployment.yaml
+  - 03-service.yaml
+  - 04-ingress.yaml
+
+commonLabels:
+  app.kubernetes.io/name: inbox
+  app.kubernetes.io/part-of: inbox
+
+# ATENÇÃO: isto SOBREPÕE a tag do 02-deployment.yaml.
+# Para subir uma versão nova é AQUI que se mexe, não no deployment.
+images:
+  - name: inbox
+    newTag: 0.1.2

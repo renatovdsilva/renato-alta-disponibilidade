@@ -1,0 +1,64 @@
+# =============================================================================
+#  Application do ArgoCD para o site da Inbox Interiores.
+#
+#  PORQUE É QUE ESTA NASCE SEM SINCRONIZAÇÃO AUTOMÁTICA
+#
+#  As outras aplicações entraram no ArgoCD desde o início. Esta não: já está a
+#  correr em produção, aplicada à mão, e o que está no cluster pode não ser
+#  exatamente igual ao que está aqui no Git. O caso mais provável é o Ingress —
+#  o manifesto deste repositório conhece apenas `inboxinteriores.ddns.net`, mas
+#  o site responde em `inboxinteriores.pt`.
+#
+#  Com `automated.prune` ligado à partida, o ArgoCD alinharia o cluster pelo
+#  Git e podia apagar aquilo que está a servir o domínio real — ou seja, deitar
+#  o site abaixo para o arrumar. Por isso começa em sincronização manual:
+#
+#    1. kubectl apply -f argocd/inbox-application.yaml
+#    2. Abrir a aplicação no ArgoCD e ver o DIFF, sem sincronizar.
+#    3. Corrigir no Git o que estiver diferente (quase de certeza o Ingress).
+#    4. Só quando o diff estiver limpo é que se faz Sync.
+#    5. Depois disso, descomentar o bloco `automated` em baixo.
+#
+#  PRÉ-REQUISITOS MANUAIS
+#
+#    - Secret `inbox-secrets` no namespace `inbox`. Não está no Git.
+#        kubectl -n inbox create secret generic inbox-secrets \
+#          --from-literal=nextauth-secret="$(openssl rand -base64 32)"
+#
+#    - A imagem não vem de registo nenhum: é construída à mão e importada nos
+#      nós do k3d. Para publicar uma versão nova do site:
+#        docker build -f deploy/Dockerfile -t inbox:0.1.2 .
+#        k3d image import inbox:0.1.2 -c alta-disponibilidade
+#        (e subir a tag em k8s/apps/inbox/kustomization.yaml)
+# =============================================================================
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: inbox
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/renatovdsilva/renato-alta-disponibilidade.git
+    targetRevision: main
+    path: k8s/apps/inbox
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: inbox
+  syncPolicy:
+    # Sincronização MANUAL até o diff estar limpo. Ver nota no topo.
+    # automated:
+    #   prune: true
+    #   selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ApplyOutOfSyncOnly=true
+    retry:
+      limit: 3
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
+  revisionHistoryLimit: 10

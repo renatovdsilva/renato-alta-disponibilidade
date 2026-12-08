@@ -1,0 +1,17 @@
+# A base SQLite vive aqui. Sem isto, cada redeploy apagava os orçamentos,
+# os clientes e os utilizadores do painel.
+#
+# NOTA: a migração para PostgreSQL continua em aberto. Enquanto for SQLite,
+# o Deployment TEM de ser Recreate e com 1 réplica — dois pods a escrever no
+# mesmo ficheiro corrompem a base.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: inbox-data
+  namespace: inbox
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi

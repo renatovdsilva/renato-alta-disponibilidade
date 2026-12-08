@@ -1,0 +1,85 @@
+# =============================================================================
+#  Ingress da Inbox Interiores
+#
+#  TRÊS hosts: o domínio a sério (apex e www) e o ddns antigo, que se mantém
+#  porque o NEXTAUTH_URL do deployment ainda aponta para lá.
+#
+#  CADA HOST TEM O SEU PRÓPRIO SECRET TLS, e isso é de propósito. A annotation
+#  `cert-manager.io/cluster-issuer` aplica-se ao Ingress inteiro; se os três
+#  hosts partilhassem um único certificado, bastava um deles falhar o desafio
+#  ACME para nenhum certificado ser emitido. Separados, um host com o DNS mal
+#  apontado não derruba os outros. Foi a lição do fitness a 11/09/2026 — não a
+#  desfaças juntando os hosts num só bloco `tls`.
+#
+#  SEM autenticação básica: ao contrário do FitnessPHIVE, este é um site
+#  público de empresa e é suposto qualquer pessoa entrar. A área privada
+#  (/controlo) tem login próprio pelo NextAuth, protegido pelo middleware.
+#
+#  A porta 80 tem de continuar aberta no router: é por lá que entra o
+#  desafio HTTP-01 do ACME para emitir e renovar os certificados.
+#
+#  NOTA HISTÓRICA — 08/12/2026: este ficheiro conhecia apenas o ddns, enquanto
+#  o cluster já servia os três hosts desde uma alteração feita à mão. Descobriu-
+#  se ao preparar a entrada desta aplicação no ArgoCD: com sincronização
+#  automática, o ArgoCD teria alinhado o cluster pelo Git e apagado os dois
+#  domínios reais. O Git passou a reflectir o cluster.
+# =============================================================================
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: inbox-public
+  namespace: inbox
+  labels:
+    app.kubernetes.io/name: inbox
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "8m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
+    # Travão a scanners e a brute-force no /controlo/login.
+    nginx.ingress.kubernetes.io/limit-rps: "20"
+    nginx.ingress.kubernetes.io/limit-connections: "40"
+spec:
+  ingressClassName: nginx
+  # Criados e renovados pelo cert-manager. NÃO criar estes Secrets à mão.
+  tls:
+    - hosts:
+        - inboxinteriores.ddns.net
+      secretName: inbox-tls-ddns
+    - hosts:
+        - www.inboxinteriores.pt
+      secretName: inbox-tls-www
+    - hosts:
+        - inboxinteriores.pt
+      secretName: inbox-tls-apex
+  rules:
+    - host: inboxinteriores.ddns.net
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: inbox
+                port:
+                  number: 80
+    - host: www.inboxinteriores.pt
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: inbox
+                port:
+                  number: 80
+    - host: inboxinteriores.pt
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: inbox
+                port:
+                  number: 80
