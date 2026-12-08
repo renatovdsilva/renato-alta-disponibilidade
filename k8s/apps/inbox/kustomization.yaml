@@ -25,4 +25,4 @@ commonLabels:
 # Para subir uma versão nova é AQUI que se mexe, não no deployment.
 images:
   - name: inbox
-    newTag: 0.1.2
+    newTag: 0.1.3
