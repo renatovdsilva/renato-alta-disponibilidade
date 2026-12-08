@@ -48,10 +48,13 @@ spec:
     server: https://kubernetes.default.svc
     namespace: inbox
   syncPolicy:
-    # Sincronização MANUAL até o diff estar limpo. Ver nota no topo.
-    # automated:
-    #   prune: true
-    #   selfHeal: true
+    # Ligado a 08/12/2026, depois de o `kubectl diff -k k8s/apps/inbox` não
+    # mostrar diferença nenhuma e de a primeira sincronização manual ter
+    # passado a Synced. Ver a nota no topo para a razão de não ter nascido
+    # assim.
+    automated:
+      prune: true
+      selfHeal: true
     syncOptions:
       - CreateNamespace=true
       - ApplyOutOfSyncOnly=true
