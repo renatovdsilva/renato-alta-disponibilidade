@@ -68,7 +68,7 @@ spec:
                     app.kubernetes.io/name: renatotrack
       containers:
         - name: renatotrack
-          image: renatotrack:2.2.6
+          image: renatotrack:2.2.7
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
