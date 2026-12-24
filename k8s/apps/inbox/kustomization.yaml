@@ -26,4 +26,4 @@ commonLabels:
 images:
   - name: inbox
     newName: ghcr.io/renatovdsilva/inbox
-    newTag: sha-bbb7818d4be0
+    newTag: sha-8bd3c13991c1
