@@ -2,7 +2,7 @@
 #  Ingress da Inbox Interiores
 #
 #  TRÊS hosts: o domínio a sério (apex e www) e o ddns antigo, que se mantém
-#  porque o NEXTAUTH_URL do deployment ainda aponta para lá.
+#  porque o www é um CNAME para lá: sem o ddns, o www deixa de abrir.
 #
 #  CADA HOST TEM O SEU PRÓPRIO SECRET TLS, e isso é de propósito. A annotation
 #  `cert-manager.io/cluster-issuer` aplica-se ao Ingress inteiro; se os três

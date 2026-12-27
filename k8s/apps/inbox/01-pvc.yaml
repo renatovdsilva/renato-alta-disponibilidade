@@ -9,6 +9,10 @@ kind: PersistentVolumeClaim
 metadata:
   name: inbox-data
   namespace: inbox
+  annotations:
+    # O ArgoCD nunca apaga este volume, nem por prune nem ao remover a
+    # aplicação: apagá-lo é apagar os dados dos clientes.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
 spec:
   accessModes:
     - ReadWriteOnce
